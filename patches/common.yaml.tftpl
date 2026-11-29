@@ -22,6 +22,27 @@ extraArgs:
   max-requests-inflight: "200"
   max-mutating-requests-inflight: "100"
 ---
+# Leader election that rides out a stall: on 1-OCPU nodes whose single boot
+# volume also carries etcd, images and Longhorn, a burst of I/O (an image scan
+# unpacking its database) kept the local API server from answering the lease
+# renewal within the default 10 s, and the controller manager and scheduler
+# restarted ("leaderelection lost"). 60/40/10 s instead of 15/10/2 s: failover
+# after a real outage takes longer, which hardly matters with three replicas.
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  leader-elect-lease-duration: 60s
+  leader-elect-renew-deadline: 40s
+  leader-elect-retry-period: 10s
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+config:
+  leaderElection:
+    leaseDuration: 60s
+    renewDeadline: 40s
+    retryPeriod: 10s
+---
 apiVersion: v1alpha1
 kind: KubeNodeConfig
 nodeIP:
