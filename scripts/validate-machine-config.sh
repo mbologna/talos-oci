@@ -20,14 +20,16 @@ values = {
     "pod_cidr": "10.244.0.0/16", "service_cidr": "10.96.0.0/12",
     "installer_image": "factory.talos.dev/oracle-installer/0000000000000000000000000000000000000000000000000000000000000000:v1.14.7",
     "ephemeral_max_size": "24GiB",
+    "tailscale_auth_key": "tskey-auth-test", "tailscale_hostname": "test-server-0",
 }
 lists = {"talos_api_roles": ["os:etcd:backup", "os:admin"],
-         "talos_api_namespaces": ["talos-backup", "system-upgrade"]}
+         "talos_api_namespaces": ["talos-backup", "system-upgrade"],
+         "tailscale_sans": ["test-server-0", "test-server-0.tail1234.ts.net"]}
 text = open(src).read()
 for name, items in lists.items():
     text = re.sub(r"%\{ for \w+ in " + name + r" ~\}\n(\s*- )\$\{\w+\}\n%\{ endfor ~\}\n",
                   lambda m: "".join(f"{m.group(1)}{i}\n" for i in items), text)
-text = re.sub(r"%\{ (if \w+|endif) ~\}\n", "", text)
+text = re.sub(r"%\{ (if [^}]+?|endif) ~\}\n", "", text)
 for key, val in values.items():
     text = text.replace("${" + key + "}", val)
 leftover = re.findall(r"\$\{[^}]+\}|%\{", text)

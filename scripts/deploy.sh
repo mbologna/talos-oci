@@ -8,7 +8,8 @@
 #      boot volumes; upgrades pull the installer from the Image Factory);
 #   4. open the Bastion port forwards (scripts/tunnel.sh up);
 #   5. bootstrap etcd on the first node, wait for the cluster to be healthy and
-#      write a kubeconfig pointing at the tunnel;
+#      write a kubeconfig pointing at the tunnel (and talosconfig-tailnet with
+#      tailscale_auth_key);
 #   6. install Argo CD and the App of Apps (scripts/bootstrap-argocd.sh) when
 #      GITOPS_REPO_URL is set.
 #
@@ -68,6 +69,11 @@ TALOS_DIR="${TALOS_DIR:-$HOME/.talos/$(tf output -raw cluster_name)}"
 mkdir -p "$TALOS_DIR" && chmod 700 "$TALOS_DIR"
 tf output -raw talosconfig > "$TALOS_DIR/talosconfig"
 chmod 600 "$TALOS_DIR/talosconfig"
+# With tailscale_auth_key, a second talosconfig reaches the nodes over the tailnet.
+if tf output -json talosconfig_tailnet | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin) is None)'; then
+  tf output -raw talosconfig_tailnet > "$TALOS_DIR/talosconfig-tailnet"
+  chmod 600 "$TALOS_DIR/talosconfig-tailnet"
+fi
 export TALOSCONFIG="$TALOS_DIR/talosconfig"
 FIRST=$(tf output -json node_private_ips | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[sorted(d)[0]])')
 ALL=$(tf output -json node_private_ips | python3 -c 'import json,sys; print(",".join(json.load(sys.stdin).values()))')

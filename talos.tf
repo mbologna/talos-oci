@@ -48,7 +48,10 @@ data "talos_machine_configuration" "node" {
       block_pod_metadata   = var.block_pod_metadata_access
     }),
     templatefile("${path.module}/patches/node.yaml.tftpl", {
-      hostname = each.key
+      hostname           = each.key
+      tailscale_auth_key = var.tailscale_auth_key
+      tailscale_hostname = local.tailscale_names[each.key]
+      tailscale_sans     = distinct([local.tailscale_names[each.key], local.tailscale_fqdns[each.key]])
     }),
   ]
 }
@@ -59,5 +62,16 @@ data "talos_client_configuration" "this" {
   cluster_name         = var.cluster_name
   client_configuration = talos_machine_secrets.this.client_configuration
   endpoints            = ["127.0.0.1"]
+  nodes                = values(local.node_ips)
+}
+
+# The same, with each node's tailnet name as its endpoint (tailscale_auth_key):
+# no Bastion needed.
+data "talos_client_configuration" "tailnet" {
+  count = local.tailscale_enabled ? 1 : 0
+
+  cluster_name         = var.cluster_name
+  client_configuration = talos_machine_secrets.this.client_configuration
+  endpoints            = values(local.tailscale_fqdns)
   nodes                = values(local.node_ips)
 }

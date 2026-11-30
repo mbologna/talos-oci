@@ -163,6 +163,24 @@ variable "block_pod_metadata_access" {
   default     = true
 }
 
+variable "tailscale_auth_key" {
+  type        = string
+  description = "Tailscale auth key (reusable, pre-authorized, tagged). When set, every node runs the official tailscale extension (list siderolabs/tailscale in talos_extensions too) and joins the tailnet as <cluster_name>-<node>, so talosctl reaches the Talos API without Bastion. A node logs in with it once and keeps its tailnet identity across reboots and upgrades, so an expired key only stops new nodes from joining."
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition     = var.tailscale_auth_key == null || (startswith(coalesce(var.tailscale_auth_key, "-"), "tskey-") && contains(var.talos_extensions, "siderolabs/tailscale"))
+    error_message = "tailscale_auth_key must be a Tailscale auth key (tskey-...), and talos_extensions must list siderolabs/tailscale."
+  }
+}
+
+variable "tailscale_tailnet" {
+  type        = string
+  description = "The tailnet's MagicDNS domain (e.g. tail1234.ts.net). With tailscale_auth_key, each node's tailnet FQDN joins its short tailnet name in the Talos API certificate, and talosconfig_tailnet uses the FQDNs."
+  default     = null
+}
+
 # ── Network ───────────────────────────────────────────────────────────────────
 
 variable "vcn_cidr" {
