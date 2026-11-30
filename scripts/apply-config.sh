@@ -38,10 +38,13 @@ tf output -json node_private_ips > "$TMP/ips.json"
 mapfile -t NODES < <(python3 -c 'import json,sys; print("\n".join(sorted(json.load(open(sys.argv[1])))))' "$TMP/ips.json")
 [[ $# -gt 0 ]] && NODES=("$@")
 
-# The images a config pins: the API server (Kubernetes version) and the
-# installer (Talos version). Printed one per line, nothing else.
+# The versions a config pins: the API server's image (Kubernetes) and the
+# installer's tag (Talos), one per line, nothing else. The installer's path
+# carries the schematic, which an extension change moves on purpose (the
+# config applied here is what writes it), so only its tag counts.
 images() {
-  grep -oE 'kube-apiserver:v[0-9][^"[:space:]]*|[a-z-]*installer[^"[:space:]]*:v[0-9][^"[:space:]]*' "$1" | sort -u
+  grep -oE 'kube-apiserver:v[0-9][^"[:space:]]*|[a-z-]*installer[^"[:space:]]*:v[0-9][^"[:space:]]*' "$1" \
+    | sed -E 's#^[a-z-]*installer[^:]*:#installer:#' | sort -u
 }
 
 for node in "${NODES[@]}"; do
