@@ -163,6 +163,12 @@ variable "block_pod_metadata_access" {
   default     = true
 }
 
+variable "kubelet_serving_certificates" {
+  type        = bool
+  description = "Kubelets request their serving certificates from the cluster CA (serverTLSBootstrap, Talos's rotate-server-certificates), so metrics-server can verify them without --kubelet-insecure-tls. Deploy a CSR approver (kubelet-csr-approver) first: until a node's CSR is approved, kubectl logs/exec and metrics on it fail."
+  default     = false
+}
+
 variable "tailscale_auth_key" {
   type        = string
   description = "Tailscale auth key (reusable, pre-authorized, tagged). When set, every node runs the official tailscale extension (list siderolabs/tailscale in talos_extensions too) and joins the tailnet as <cluster_name>-<node>, so talosctl reaches the Talos API without Bastion. A node logs in with it once and keeps its tailnet identity across reboots and upgrades, so an expired key only stops new nodes from joining."

@@ -84,6 +84,16 @@ Running clusters are upgraded in-cluster, not by Terraform: `talos_version` and
   `--mode no-reboot` and refuses a node whose Kubernetes or Talos version differs from the
   rendered one: set `talos_version` / `kubernetes_version` to what tuppr rolled out first.
 
+## Resource metrics
+
+`kubelet_serving_certificates = true` makes each kubelet request its serving certificate from the
+cluster CA (Talos's documented setup for metrics-server), so metrics-server verifies the kubelets
+instead of running with `--kubelet-insecure-tls`. Something must approve the CSRs: deploy
+[kubelet-csr-approver](https://github.com/postfinance/kubelet-csr-approver) from your GitOps
+repository first (`providerRegex` matching the node names, `providerIpPrefixes` the private
+subnet, `bypassDnsResolution: true`), then `tofu apply` and `scripts/apply-config.sh` (a kubelet
+restart, no reboot). Until a node's CSR is approved, `kubectl logs`/`exec` on it fail.
+
 ## Backups
 
 - **etcd:** talos-backup, from your GitOps repository, to `<cluster>-backups/etcd/`
