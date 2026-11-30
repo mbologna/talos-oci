@@ -72,6 +72,12 @@ config:
     imagefs.available: 5%
   imageGCHighThresholdPercent: 70
   imageGCLowThresholdPercent: 55
+%{ if kubelet_serving_certificates ~}
+  # The kubelet asks the cluster CA for its serving certificate (a CSR an
+  # approver must sign) instead of signing its own, so metrics-server can
+  # verify it.
+  serverTLSBootstrap: true
+%{ endif ~}
 ---
 apiVersion: v1alpha1
 kind: KubeNetworkConfig

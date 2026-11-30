@@ -37,15 +37,16 @@ data "talos_machine_configuration" "node" {
 
   config_patches = [
     templatefile("${path.module}/patches/common.yaml.tftpl", {
-      lb_ip                = local.lb_ip
-      private_cidr         = var.private_subnet_cidr
-      pod_cidr             = var.pod_cidr
-      service_cidr         = var.service_cidr
-      installer_image      = local.installer_image
-      ephemeral_max_size   = var.ephemeral_max_size
-      talos_api_roles      = var.talos_api_access_roles
-      talos_api_namespaces = var.talos_api_access_namespaces
-      block_pod_metadata   = var.block_pod_metadata_access
+      lb_ip                        = local.lb_ip
+      private_cidr                 = var.private_subnet_cidr
+      pod_cidr                     = var.pod_cidr
+      service_cidr                 = var.service_cidr
+      installer_image              = local.installer_image
+      ephemeral_max_size           = var.ephemeral_max_size
+      talos_api_roles              = var.talos_api_access_roles
+      talos_api_namespaces         = var.talos_api_access_namespaces
+      block_pod_metadata           = var.block_pod_metadata_access
+      kubelet_serving_certificates = var.kubelet_serving_certificates
     }),
     templatefile("${path.module}/patches/node.yaml.tftpl", {
       hostname           = each.key
