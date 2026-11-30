@@ -11,7 +11,7 @@ output "talosconfig" {
 
 output "talosconfig_tailnet" {
   description = "talosctl client configuration whose endpoints are the nodes' tailnet names (null without tailscale_auth_key)."
-  value       = one(data.talos_client_configuration.tailnet[*].talos_config)
+  value       = var.tailscale_auth_key == null ? null : data.talos_client_configuration.tailnet.talos_config
   sensitive   = true
 }
 

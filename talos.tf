@@ -66,10 +66,9 @@ data "talos_client_configuration" "this" {
 }
 
 # The same, with each node's tailnet name as its endpoint (tailscale_auth_key):
-# no Bastion needed.
+# no Bastion needed. Always rendered (no API call): a count on the key would be
+# unknown at plan time when the root module mints the key in the same apply.
 data "talos_client_configuration" "tailnet" {
-  count = local.tailscale_enabled ? 1 : 0
-
   cluster_name         = var.cluster_name
   client_configuration = talos_machine_secrets.this.client_configuration
   endpoints            = values(local.tailscale_fqdns)
