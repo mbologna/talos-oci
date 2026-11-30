@@ -9,7 +9,8 @@ Terraform/OpenTofu module for a Talos Linux cluster on OCI's free allowance. Sib
   As You Go, 2 / 12 otherwise), 200 GB block storage, 5 volume backups, one NLB, one 10 Mbps
   flexible LB, Object Storage within the free tiers. Flag anything paid instead of adding it.
 - **Nothing administrative is public.** The Kubernetes and Talos APIs sit behind the internal
-  load balancer and Bastion; the public NLB carries only 80/443 to the ingress NodePorts.
+  load balancer and Bastion (and, with `tailscale_auth_key`, on the tailnet, never the
+  internet); the public NLB carries only 80/443 to the ingress NodePorts.
 - **Terraform never connects to the nodes.** It renders the machine config into user_data;
   `scripts/deploy.sh` bootstraps through Bastion. Don't add `talos_machine_configuration_apply`
   or `talos_machine_bootstrap`: they need a network path to TCP 50000.

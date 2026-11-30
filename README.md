@@ -11,7 +11,7 @@ cluster on Oracle Cloud's free allowance. It is the sibling of
 | Nodes | 3 Talos control planes, all schedulable: 2 OCPU / 8 GB, 1 / 8, 1 / 8 (A1.Flex, arm64) | 4 OCPU / 24 GB of A1 (Pay As You Go tenancies; 2 / 12 on never-upgraded ones) |
 | Storage | Boot volumes 67 + 67 + 66 GB, each split into Talos's EPHEMERAL volume and a `longhorn` user volume | 200 GB block storage |
 | Ingress | Public network load balancer → the ingress controller's NodePorts (30080/30443) on every node, client IP preserved | The free NLB |
-| APIs | Internal load balancer for the Kubernetes API (6443) and the Talos API (50000), reached through OCI Bastion | The free 10 Mbps flexible LB, Bastion |
+| APIs | Internal load balancer for the Kubernetes API (6443) and the Talos API (50000), reached through OCI Bastion; optionally the Talos API over Tailscale (`tailscale_auth_key`) | The free 10 Mbps flexible LB, Bastion |
 | Backups | One versioned bucket for etcd snapshots and Longhorn backups; weekly boot-volume backups | Object Storage, 3 of 5 volume backups |
 | Network | Private nodes behind NAT; Oracle services through a Service Gateway | NAT and service gateways |
 | Alerts (opt-in) | OCI Monitoring alarms (instance down, unhealthy NLB backends) and an APM synthetic uptime check | Monitoring, Notifications, APM free tier |

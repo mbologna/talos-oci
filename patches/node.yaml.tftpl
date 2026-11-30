@@ -3,3 +3,24 @@ apiVersion: v1alpha1
 kind: HostnameConfig
 auto: off
 hostname: ${hostname}
+%{ if tailscale_auth_key != null ~}
+---
+# The Talos API certificate carries the node's tailnet names, which talosctl
+# connects to (talosconfig_tailnet).
+machine:
+  certSANs:
+%{ for san in tailscale_sans ~}
+    - ${san}
+%{ endfor ~}
+---
+# The official tailscale extension. TS_AUTH_ONCE: log in only when the state in
+# /var/lib/tailscale (EPHEMERAL, kept across reboots and upgrades) has none, so
+# the key only matters for a node's first boot.
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: tailscale
+environment:
+  - "TS_AUTHKEY=${tailscale_auth_key}"
+  - "TS_HOSTNAME=${tailscale_hostname}"
+  - "TS_AUTH_ONCE=true"
+%{ endif ~}

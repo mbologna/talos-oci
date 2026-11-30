@@ -35,6 +35,32 @@ scripts/tunnel.sh down
 Sessions last up to three hours (`SESSION_TTL`). For day-to-day kubectl without Bastion, run
 the Tailscale operator with `apiServerProxyConfig` and use `tailscale configure kubeconfig`.
 
+### talosctl over Tailscale
+
+With `tailscale_auth_key` set (and `siderolabs/tailscale` in `talos_extensions`), every node
+runs Sidero's official tailscale extension, in the host network and independent of Kubernetes,
+and joins the tailnet as `<cluster>-<node>`. The `talosconfig_tailnet` output (written by
+`deploy.sh` to `~/.talos/<cluster>/talosconfig-tailnet`) uses those names as endpoints; each
+node's Talos API certificate carries them (with `tailscale_tailnet`, the FQDNs too):
+
+```bash
+export TALOSCONFIG=~/.talos/<cluster>/talosconfig-tailnet
+talosctl --nodes 10.0.1.10 dashboard   # proxied by the endpoint node, as through Bastion
+```
+
+- **The key**: reusable, pre-authorized and tagged, so the nodes are tagged devices without key
+  expiry. A node uses it only for its first login (`TS_AUTH_ONCE`): its tailnet state lives in
+  `/var/lib/tailscale` on EPHEMERAL, which reboots and upgrades keep. An expired key only stops
+  new or replaced nodes from joining; mint a new one and `tofu apply` before replacing a node.
+- **Who can reach the Talos API** is up to the tailnet policy for the key's tag; the API still
+  requires the talosconfig's client certificate.
+- **A replaced node** registers under the same name only once the old device is gone: delete it
+  in the Tailscale admin console (or API) first, or the new node becomes `<name>-1`, which its
+  certificate doesn't carry.
+- **Turning it on for a running cluster**: `tofu apply`, `scripts/apply-config.sh` (the
+  extension's config and the certificate names, no reboot), then reinstall each node with the
+  new installer at its current version, one at a time (below).
+
 ## Upgrades
 
 Running clusters are upgraded in-cluster, not by Terraform: `talos_version` and
@@ -45,8 +71,13 @@ Running clusters are upgraded in-cluster, not by Terraform: `talos_version` and
   Step through every minor's latest patch; never skip a minor.
 - **Kubernetes:** a tuppr `KubernetesUpgrade`. The target must be supported by the running
   Talos minor.
-- **Extensions:** changing `talos_extensions` changes the schematic, and so the installer image
-  the next `TalosUpgrade` must use.
+- **Extensions:** changing `talos_extensions` changes the schematic, and so the installer image.
+  `scripts/apply-config.sh` writes it into each node's `install.image`, which tuppr's next
+  `TalosUpgrade` follows. tuppr doesn't reinstall a node already at the target version, so to
+  roll an extension out now, reinstall each node at its current version, one at a time:
+  `talosctl -n <ip> upgrade --image "$(tofu output -raw installer_image)"` (talosctl cordons and
+  drains it, reboots, and keeps EPHEMERAL), and wait for the node and its Longhorn volumes to
+  be healthy before the next.
 - **Machine-config changes** (patches, Talos inputs): the instances ignore user_data changes,
   so apply the rendered config to running nodes with `scripts/apply-config.sh` (tunnel up,
   `TF_DIR` set; `DRY_RUN=true` shows the change first). It goes one node at a time with

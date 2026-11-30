@@ -9,6 +9,12 @@ output "talosconfig" {
   sensitive   = true
 }
 
+output "talosconfig_tailnet" {
+  description = "talosctl client configuration whose endpoints are the nodes' tailnet names (null without tailscale_auth_key)."
+  value       = one(data.talos_client_configuration.tailnet[*].talos_config)
+  sensitive   = true
+}
+
 output "machine_configurations" {
   description = "Rendered machine configuration of each node. New nodes read it from user_data; scripts/apply-config.sh applies it to running ones."
   value       = { for name, cfg in data.talos_machine_configuration.node : name => cfg.machine_configuration }
