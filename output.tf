@@ -15,6 +15,11 @@ output "talosconfig_tailnet" {
   sensitive   = true
 }
 
+output "tailscale_device_names" {
+  description = "Each node's tailnet hostname (<cluster_name>-<node>), which scripts/tailscale-forget.sh clears before a node is (re)created; null unless talos_extensions lists siderolabs/tailscale (known at plan time, unlike a key minted in the same apply)."
+  value       = contains(var.talos_extensions, "siderolabs/tailscale") ? local.tailscale_names : null
+}
+
 output "machine_configurations" {
   description = "Rendered machine configuration of each node. New nodes read it from user_data; scripts/apply-config.sh applies it to running ones."
   value       = { for name, cfg in data.talos_machine_configuration.node : name => cfg.machine_configuration }

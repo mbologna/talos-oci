@@ -7,7 +7,8 @@
 #
 # Env: TF_DIR (default ../example), MODULE (address of the module in TF_DIR,
 # default module.talos_oci), TALOSCONFIG (default ~/.talos/<cluster>/talosconfig),
-# TALOS_VERSION / TALOS_EXTENSIONS as for deploy.sh.
+# TALOS_VERSION / TALOS_EXTENSIONS as for deploy.sh, and with tailscale_auth_key
+# the Tailscale credentials scripts/tailscale-forget.sh reads.
 # The Bastion tunnel must be up (scripts/tunnel.sh up).
 set -euo pipefail
 
@@ -33,6 +34,13 @@ if [[ -n "$MEMBER" ]]; then
   talosctl --nodes "$OTHER" etcd remove-member "$MEMBER"
   log "etcd member $MEMBER ($NODE) removed"
 fi
+
+# The new node must join the tailnet under the old one's name, which its Talos
+# API certificate carries: delete the old device first (online or not, the
+# instance is going). Should the replacement fail, the old node logs in again
+# with the key.
+TS_NAME=$( (tf output -json tailscale_device_names 2>/dev/null || echo null) | python3 -c 'import json,sys; d=json.load(sys.stdin); print((d or {}).get(sys.argv[1], ""))' "$NODE")
+[[ -z "$TS_NAME" ]] || "$SCRIPT_DIR/tailscale-forget.sh" "$TS_NAME"
 
 IMAGE_ID=$("$SCRIPT_DIR/import-image.sh")
 tf apply -input=false -auto-approve -var "image_id=$IMAGE_ID" \

@@ -19,6 +19,8 @@
 # default ~/.talos/<cluster>), KEEP_IMAGE=true to keep the image, plus what
 # bootstrap-argocd.sh reads, and TALOS_VERSION / TALOS_EXTENSIONS when TF_DIR
 # overrides the module's talos_version / talos_extensions (import-image.sh).
+# With tailscale_auth_key, the Tailscale credentials scripts/tailscale-forget.sh
+# reads.
 # The tofu backend and variables come from TF_DIR.
 # Requires: tofu, oci CLI, talosctl, kubectl, helm, qemu-img, curl, python3, ssh.
 set -euo pipefail
@@ -43,7 +45,18 @@ log "image $IMAGE_ID"
 
 # ── 2. apply ──────────────────────────────────────────────────────────────────
 tf init -input=false >/dev/null
-tf apply -input=false -auto-approve
+PLAN_DIR=$(mktemp -d)
+chmod 700 "$PLAN_DIR"
+trap 'rm -rf "$PLAN_DIR"' EXIT
+tf plan -input=false -out="$PLAN_DIR/plan" >/dev/null
+# With tailscale_auth_key, a previous cluster of the same name (a rebuild) left
+# offline devices under the nodes' names, which would push the new nodes to
+# <name>-1: clear them before the nodes boot. The names come from the plan (the
+# state may be empty); only that output is read from it.
+TS_NAMES=$(tf show -json "$PLAN_DIR/plan" | python3 -c 'import json,sys; v=json.load(sys.stdin).get("planned_values",{}).get("outputs",{}).get("tailscale_device_names",{}).get("value"); print(" ".join(sorted((v or {}).values())))')
+# shellcheck disable=SC2086 # one word per hostname
+[[ -z "$TS_NAMES" ]] || "$SCRIPT_DIR/tailscale-forget.sh" --offline-only $TS_NAMES
+tf apply -input=false "$PLAN_DIR/plan"
 
 CLUSTER=$(tf output -json node_instance_ids | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
 log "$CLUSTER nodes created"
