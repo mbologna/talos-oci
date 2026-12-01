@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# A daily check of a talos-oci control plane; settings in README.md. No
+# namespace field here or in an overlay: one Role lives in kube-system.
+resources:
+  - control-plane-gate.yaml
+  - network-policies.yaml
