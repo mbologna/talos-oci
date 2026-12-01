@@ -110,6 +110,11 @@ output "disk_image_url" {
   value = module.talos_oci.disk_image_url
 }
 
+# Read by scripts/deploy.sh and scripts/replace-node.sh (tailscale-forget.sh).
+output "tailscale_device_names" {
+  value = module.talos_oci.tailscale_device_names
+}
+
 output "schematic_id" {
   value = module.talos_oci.schematic_id
 }

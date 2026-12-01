@@ -54,9 +54,15 @@ talosctl --nodes 10.0.1.10 dashboard   # proxied by the endpoint node, as throug
   new or replaced nodes from joining; mint a new one and `tofu apply` before replacing a node.
 - **Who can reach the Talos API** is up to the tailnet policy for the key's tag; the API still
   requires the talosconfig's client certificate.
-- **A replaced node** registers under the same name only once the old device is gone: delete it
-  in the Tailscale admin console (or API) first, or the new node becomes `<name>-1`, which its
-  certificate doesn't carry.
+- **A replaced or rebuilt node** registers under its name only once the old device is gone,
+  otherwise it becomes `<name>-1`, which its certificate doesn't carry. `replace-node.sh` deletes
+  the old device before recreating the instance, and `deploy.sh` deletes offline devices under
+  the nodes' names (a rebuild's leftovers) before the nodes boot, both through
+  `scripts/tailscale-forget.sh`. They need an OAuth client with the `devices:core` scope in
+  `TAILSCALE_OAUTH_CLIENT_ID` / `TAILSCALE_OAUTH_CLIENT_SECRET` (or `TAILSCALE_API_KEY`; a value
+  may be `file:<path>`, as for the Tailscale Terraform provider). Without them they print the
+  devices to delete by hand and carry on. The scripts read your root module's outputs: re-export
+  `tailscale_device_names` (and `talosconfig_tailnet`) as `example/main.tf` does.
 - **Turning it on for a running cluster**: `tofu apply`, `scripts/apply-config.sh` (the
   extension's config and the certificate names, no reboot), then reinstall each node with the
   new installer at its current version, one at a time (below).
