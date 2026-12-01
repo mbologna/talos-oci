@@ -28,14 +28,37 @@ security:
 
 ### Running below the 2-core minimum
 
-Talos documents 2 cores for a control plane; the two smaller nodes have one. The machine config
-compensates: etcd heartbeat 500 ms and election timeout 5 s (stalls ride out instead of
-becoming elections), kubelet reservations, a lower API server in-flight limit. Heavy
-controllers should prefer the 2-OCPU node.
+Sidero documents at least 2 cores and 2 GiB for a control plane (4 cores, 4 GiB and a 100 GiB
+disk recommended); the two smaller nodes have one core (1 A1 OCPU), 8 GB and 66-67 GB. The
+machine config compensates: etcd heartbeat 500 ms and election timeout 5 s (stalls ride out
+instead of becoming elections), leader-election leases of 60/40/10 s for the controller manager
+and scheduler (with the defaults both lost their lease whenever an I/O burst stalled a 1-OCPU
+node), kubelet reservations, a lower API server in-flight limit. Heavy controllers should
+prefer the 2-OCPU node.
 
 The layout holds if, over 7 days: no etcd leader change outside reboots, etcd WAL fsync p99
 under 100 ms, no `leaderelection lost` in the control-plane logs, and almost no API server 5xx.
-If it doesn't, rebuild as one 4 / 24 node, or as one control plane plus one worker.
+[gitops/control-plane-gate](../gitops/control-plane-gate) reports the first three daily. If it
+doesn't hold, rebuild as one 4 / 24 node, or as one control plane plus one worker.
+
+### CPU requests on the 1-OCPU nodes
+
+Real load is low (measured on a live cluster, 2026-11-30: all pods together about 270m, each
+node 180-260m busy, etcd included), but CPU *requests* are what scheduling counts, and Talos's
+own components reserve most of a small node: the API server 200m, flannel 200m, kube-proxy
+100m, the controller manager 50m, about 600m of the 800m a 1-OCPU node can allocate. They are
+Talos-managed manifests, re-applied on every Kubernetes upgrade, so they can't be lowered for
+good. What is left on the two small nodes, about 400m together, can't hold every movable pod
+when server-0 is drained (a Talos upgrade): some wait Pending for the few minutes server-0 is
+away, and stay on the small nodes afterwards until something rebalances them. In your GitOps
+repository:
+
+- give the pods that must keep running (ingress paths, certificates, alerting) a
+  PriorityClass, so they schedule first and the rest waits;
+- keep requests near measured use (metrics-server, see docs/operations.md "Resource metrics");
+- remember that Longhorn's CSI attacher and provisioner need two replicas each: while a volume
+  is attached, Longhorn holds a minAvailable-1 PodDisruptionBudget on them, so with one
+  replica the node running it can never be drained.
 
 ## Components
 

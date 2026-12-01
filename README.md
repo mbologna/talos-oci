@@ -41,8 +41,10 @@ installs Argo CD with your App of Apps. Use `scripts/tunnel.sh up` to reach the 
 ## Limits
 
 - Two control planes run on 1 OCPU, below Talos's documented 2-core minimum. The machine config
-  lengthens etcd's timeouts; [docs/design.md](docs/design.md) lists the checks that decide
-  whether the layout holds, and the fallbacks.
+  lengthens etcd's timeouts and the leader-election leases; [docs/design.md](docs/design.md)
+  lists the checks that decide whether the layout holds (reported daily by
+  [gitops/control-plane-gate](gitops/control-plane-gate)), the fallbacks, and why Talos's own
+  CPU requests leave little room on those nodes during a drain.
 - Oracle Cloud is a Tier 3 Talos platform (community-tested). The image import works around
   [siderolabs/talos#12557](https://github.com/siderolabs/talos/issues/12557).
 - The machine configuration, PKI included, is in instance metadata. See [SECURITY.md](SECURITY.md).
