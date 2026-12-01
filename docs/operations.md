@@ -100,6 +100,15 @@ repository first (`providerRegex` matching the node names, `providerIpPrefixes` 
 subnet, `bypassDnsResolution: true`), then `tofu apply` and `scripts/apply-config.sh` (a kubelet
 restart, no reboot). Until a node's CSR is approved, `kubectl logs`/`exec` on it fail.
 
+## Control-plane check
+
+[gitops/control-plane-gate](../gitops/control-plane-gate) is a daily CronJob for your GitOps
+repository: etcd leader elections against node reboots, slow fdatasync warnings per node and
+control-plane restarts over 24 hours, posted to an Apprise endpoint (a warning when out of
+bounds). It reads etcd with a Talos ServiceAccount limited to `os:reader`, so add `os:reader`
+to `talos_api_access_roles` and `control-plane-gate` to `talos_api_access_namespaces`. Use it as
+a remote base pinned to a release; its README shows the overlay.
+
 ## Backups
 
 - **etcd:** talos-backup, from your GitOps repository, to `<cluster>-backups/etcd/`

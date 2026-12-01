@@ -41,6 +41,7 @@ bastion.tf        OCI Bastion for the port forwards
 checks.tf         free-allowance and user_data size checks
 output.tf         outputs
 patches/          machine-config patches (Talos 1.14 multi-document format)
+gitops/           optional manifests for the consumer's GitOps repository, used as remote kustomize bases (control-plane-gate)
 scripts/          import-image, deploy, tunnel, bootstrap-argocd, replace-node, apply-config, validate-machine-config, tailscale-forget
 example/          root module used by CI and as a starting point
 docs/             design.md, operations.md
