@@ -125,7 +125,7 @@ variable "kubernetes_version" {
   type        = string
   description = "Kubernetes version of new clusters (must be supported by talos_version)."
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  default = "1.37.1"
+  default = "1.37.3"
 
   validation {
     condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.kubernetes_version))
