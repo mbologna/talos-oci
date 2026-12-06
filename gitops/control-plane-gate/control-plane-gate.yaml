@@ -144,7 +144,7 @@ spec:
             - name: check
               # kubectl, jq and bash; talosctl comes from its own image, mounted
               # read-only as an image volume (one version with talos_version).
-              image: alpine/k8s:1.37.2
+              image: alpine/k8s:1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0
               env:
                 # Set both in your overlay (README.md); the check refuses to run
                 # with these placeholders.
