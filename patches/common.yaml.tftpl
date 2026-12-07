@@ -3,6 +3,17 @@ machine:
   certSANs:
     - ${lb_ip}
     - 127.0.0.1
+  # A small dirty-page budget, so a big writer is throttled to the disk's own
+  # speed instead of queueing seconds of writeback ahead of etcd's fsync. On a
+  # 10 VPU boot volume (~32 MB/s) the kernel's default (writeback from 10% of
+  # RAM, writers blocked at 20%: 0.8 and 1.6 GB on an 8 GB node)
+  # made etcd's WAL writes wait up to 6.5 s behind an image scan unpacking its
+  # database; Talos then failed etcd's health check and rebuilt the node's
+  # control-plane pods (hotel, every 6 h until 2026-12-07). 32 MiB is about
+  # a second of this disk.
+  sysctls:
+    vm.dirty_background_bytes: "8388608"
+    vm.dirty_bytes: "33554432"
 cluster:
   etcd:
     advertisedSubnets:

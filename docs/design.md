@@ -33,7 +33,9 @@ disk recommended); the two smaller nodes have one core (1 A1 OCPU), 8 GB and 66-
 machine config compensates: etcd heartbeat 500 ms and election timeout 5 s (stalls ride out
 instead of becoming elections), leader-election leases of 60/40/10 s for the controller manager
 and scheduler (with the defaults both lost their lease whenever an I/O burst stalled a 1-OCPU
-node), kubelet reservations, a lower API server in-flight limit. Heavy controllers should
+node), kubelet reservations, a lower API server in-flight limit, and a 32 MiB dirty-page budget
+(`vm.dirty_bytes`) so a big writer on the shared boot volume is throttled to the disk's speed
+instead of queueing seconds of writeback ahead of etcd's fsync. Heavy controllers should
 prefer the 2-OCPU node.
 
 The layout holds if, over 7 days: no etcd leader change outside reboots, etcd WAL fsync p99
