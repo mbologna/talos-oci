@@ -2,8 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>mbologna/.github//renovate-config.json"],
   "description": [
-    "Talos and Kubernetes versions in vars.tf are the versions of new clusters; running clusters are upgraded in-cluster (tuppr in the consumer's GitOps repo). Talos supports upgrades only between adjacent minor releases, so a minor bump is never grouped across two minors and never automerges; patches automerge after CI.",
-    "Kubernetes follows Talos: a Kubernetes minor needs the Talos minor that supports it, so both minors stay manual."
+    "Talos and Kubernetes versions in vars.tf are the versions of new clusters; running clusters are upgraded in-cluster (tuppr in the consumer's GitOps repo). Talos supports upgrades only between adjacent minor releases, so a minor bump is never grouped across two minors. Every bump automerges after its age gate and CI (no manual reviews since 2026-12-10).",
+    "Kubernetes follows Talos: a Kubernetes minor needs a Talos that supports it. CI checks that (scripts/validate-machine-config.sh reads the pinned Talos release's DefaultKubernetesVersion and SupportedKubernetesVersions), so a Kubernetes minor ahead of Talos fails CI and waits until a Talos that supports it is merged."
   ],
   "kubernetes": {
     "managerFilePatterns": ["/^gitops/.+\\.ya?ml$/"]
@@ -35,35 +35,16 @@
   ],
   "packageRules": [
     {
-      "description": "Talos: patches automerge; one minor at a time, by hand.",
+      "description": "Talos: one minor at a time (separateMultipleMinor), each automerged after its age gate and CI.",
       "matchDepNames": ["siderolabs/talos"],
       "separateMultipleMinor": true,
       "commitMessageTopic": "siderolabs/talos"
     },
     {
-      "matchDepNames": ["siderolabs/talos"],
-      "matchUpdateTypes": ["minor", "major"],
-      "automerge": false,
-      "addLabels": ["manual-review"]
-    },
-    {
-      "description": "talosctl in gitops/control-plane-gate follows the Talos release: patches automerge, minors by hand like Talos's.",
-      "matchDepNames": ["ghcr.io/siderolabs/talosctl"],
-      "matchUpdateTypes": ["minor", "major"],
-      "automerge": false,
-      "addLabels": ["manual-review"]
-    },
-    {
-      "description": "Kubernetes: patches automerge; minors by hand, after the Talos minor that supports them.",
+      "description": "Kubernetes: one minor at a time, each automerged after its age gate and CI; CI fails a minor the pinned Talos does not support.",
       "matchDepNames": ["kubernetes/kubernetes"],
       "separateMultipleMinor": true,
       "commitMessageTopic": "kubernetes/kubernetes"
-    },
-    {
-      "matchDepNames": ["kubernetes/kubernetes"],
-      "matchUpdateTypes": ["minor", "major"],
-      "automerge": false,
-      "addLabels": ["manual-review"]
     },
     {
       "description": "Providers: automerge after CI (the plan check shows the effect on the live deployment).",

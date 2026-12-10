@@ -8,6 +8,22 @@ set -euo pipefail
 TALOS_VERSION="${TALOS_VERSION:-$(sed -n 's/.*default *= *"\(v[0-9.]*\)".*/\1/p' "$(dirname "$0")/../vars.tf" | head -n 1)}"
 K8S_VERSION="${K8S_VERSION:-$(awk '/variable "kubernetes_version"/,/^}/' "$(dirname "$0")/../vars.tf" | sed -n 's/.*default *= *"v\{0,1\}\([0-9.]*\)".*/\1/p')}"
 PATCHES="$(cd "$(dirname "$0")/../patches" && pwd)"
+
+# The Kubernetes minor must be one this Talos supports: each Talos release
+# declares the newest Kubernetes it supports (DefaultKubernetesVersion) and how
+# many minors back it goes (SupportedKubernetesVersions). Renovate automerges
+# Talos and Kubernetes minors after their age gate and CI, so this is the check
+# that stops a pair new clusters couldn't run.
+consts=$(curl -fsSL --retry 3 --retry-all-errors --max-time 30 \
+  "https://raw.githubusercontent.com/siderolabs/talos/${TALOS_VERSION}/pkg/machinery/constants/constants.go")
+newest=$(grep -oE 'DefaultKubernetesVersion = "[0-9]+\.[0-9]+' <<<"$consts" | grep -oE '[0-9]+\.[0-9]+$')
+count=$(grep -oE 'SupportedKubernetesVersions = [0-9]+' <<<"$consts" | grep -oE '[0-9]+$')
+k8s_minor=${K8S_VERSION%.*} oldest=$((${newest#*.} - count + 1))
+if [[ ${k8s_minor%%.*} != "${newest%%.*}" ]] || ((${k8s_minor#*.} > ${newest#*.} || ${k8s_minor#*.} < oldest)); then
+  echo "Kubernetes $K8S_VERSION is outside what Talos $TALOS_VERSION supports (${newest%%.*}.$oldest to $newest)" >&2
+  exit 1
+fi
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
