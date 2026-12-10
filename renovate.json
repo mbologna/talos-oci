@@ -24,13 +24,6 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-.]+?)(?: registryUrl=(?<registryUrl>[^\\s]+?))? depName=(?<depName>[^\\s]+?)\\s+[A-Z_]+=\"\\$\\{[A-Z_]+:-(?<currentValue>[^}]+)\\}\""
       ]
-    },
-    {
-      "customType": "regex",
-      "description": "Image volumes in gitops/ (the kubernetes manager reads container images only): reference: <image>:<tag>.",
-      "managerFilePatterns": ["/^gitops/.+\\.ya?ml$/"],
-      "matchStrings": ["reference:\\s*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)"],
-      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
