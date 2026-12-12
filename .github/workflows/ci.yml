@@ -20,9 +20,9 @@ permissions:
 
 jobs:
   terraform:
-    uses: mbologna/.github/.github/workflows/terraform-ci.yml@fa4608cbce429be870ae018fd43c70fcee44d110 # main
+    uses: mbologna/.github/.github/workflows/terraform-ci.yml@dd489ac73de33665b5e9ba56e8310705099e5e5c # main
     with:
-      opentofu_version: "1.13.10"
+      opentofu_version: "1.13.11"
       enable_shellcheck: true
       shellcheck_files: >-
         scripts/import-image.sh
