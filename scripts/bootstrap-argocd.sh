@@ -20,7 +20,7 @@
 set -euo pipefail
 
 # renovate: datasource=helm registryUrl=https://argoproj.github.io/argo-helm depName=argo-cd
-ARGOCD_CHART_VERSION="${ARGOCD_CHART_VERSION:-10.20.0}"
+ARGOCD_CHART_VERSION="${ARGOCD_CHART_VERSION:-10.20.4}"
 : "${GITOPS_REPO_URL:?GITOPS_REPO_URL is required}"
 : "${GITOPS_PATH:?GITOPS_PATH is required}"
 GITOPS_REVISION="${GITOPS_REVISION:-HEAD}"
