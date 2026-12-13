@@ -5,7 +5,8 @@
 # reboots in that time; etcd's "slow fdatasync" warnings per node; and restarts
 # of kube-apiserver, kube-controller-manager and kube-scheduler (a lost leader
 # lease ends in a restart). A summary goes to an Apprise endpoint every day:
-# tagged info when the numbers are within bounds, a warning when not. These are
+# tagged info when the numbers are within bounds (to APPRISE_REPORT_URL when it
+# is set: a report, not an alert), a warning when not. These are
 # the checks docs/design.md ("Running below the 2-core minimum") decides the
 # layout by. Settings: README.md in this directory.
 apiVersion: v1
@@ -162,6 +163,11 @@ spec:
                   value: /var/run/secrets/talos.dev/config
                 - name: HOME
                   value: /tmp
+                # Optional, last so overlays that patch the env above by index
+                # keep working: where a steady day (and the first run) goes
+                # instead of APPRISE_URL, such as a silent reports channel.
+                - name: APPRISE_REPORT_URL
+                  value: ""
               command:
                 - bash
                 - -c
@@ -244,6 +250,7 @@ spec:
                   etcd DB size:$dbsize"
                   body=$(sed 's/^ *//' <<<"$body")
                   echo "$body"
+                  url=${APPRISE_REPORT_URL:-$APPRISE_URL}
                   if [ -z "$pterm" ]; then
                     type=info
                     tag=info
@@ -251,7 +258,9 @@ spec:
                   elif [ "$elections" -gt "$reboots" ] || [ "$new_restarts" -gt "$reboots" ] || [ "$worst" -gt "$MAX_SLOW_FDATASYNC" ]; then
                     type=warning
                     tag=""
-                    title="$CLUSTER: control plane under strain in the last 24 h"
+                    # The mark is the severity: chat clients don't show the type.
+                    title="🟠 $CLUSTER: control plane under strain in the last 24 h"
+                    url=$APPRISE_URL
                   else
                     type=info
                     tag=info
@@ -259,7 +268,7 @@ spec:
                   fi
                   jq -n --arg t "$title" --arg b "$body" --arg y "$type" --arg g "$tag" \
                     '{title: $t, body: $b, type: $y} + (if $g == "" then {} else {tag: $g} end)' \
-                    | curl -sSf -m 30 -X POST -H 'Content-Type: application/json' --data-binary @- "$APPRISE_URL" >/dev/null
+                    | curl -sSf -m 30 -X POST -H 'Content-Type: application/json' --data-binary @- "$url" >/dev/null
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
