@@ -5,8 +5,11 @@ the last 24 hours, etcd leader elections against node reboots, etcd's `slow fdat
 per node, and restarts of the API server, controller manager and scheduler. These are the checks
 [docs/design.md](../../docs/design.md) ("Running below the 2-core minimum") judges the default
 layout by. It posts one summary a day to an [Apprise API](https://github.com/caronc/apprise-api)
-endpoint: tagged `info` when every number is within bounds, a `warning` when elections or
-restarts outnumber reboots or a node logged more than `MAX_SLOW_FDATASYNC` (50) slow syncs. It
+endpoint: tagged `info` when every number is within bounds, a `warning` (its title starting
+with 🟠, since chat clients don't show the type) when elections or restarts outnumber reboots or
+a node logged more than `MAX_SLOW_FDATASYNC` (50) slow syncs. With `APPRISE_REPORT_URL` set (the
+CronJob's last env entry, empty by default), the quiet days and the first run go there instead,
+such as a silent reports channel, and only the warnings to `APPRISE_URL`. It
 keeps its counters in the ConfigMap `control-plane-gate`; the first run only saves a baseline.
 
 It reads etcd through the Talos API with a Talos ServiceAccount limited to `os:reader`, so the
