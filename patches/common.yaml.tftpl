@@ -32,6 +32,15 @@ certExtraSANs:
 extraArgs:
   max-requests-inflight: "200"
   max-mutating-requests-inflight: "100"
+# Half of Talos's 200m CPU request: the API server uses 30-60m on these nodes,
+# and on a 1-OCPU node (800m allocatable) the system pods' requests (API
+# server, flannel, kube-proxy, CoreDNS) left no room for another pod: Longhorn
+# 1.13.1's new instance managers failed with OutOfcpu (hotel, 2026-12-15).
+# Memory keeps Talos's default request.
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
 ---
 # Leader election that rides out a stall: on 1-OCPU nodes whose single boot
 # volume also carries etcd, images and Longhorn, a burst of I/O (an image scan
