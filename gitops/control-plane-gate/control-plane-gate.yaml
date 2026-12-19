@@ -296,7 +296,7 @@ spec:
             # overlay along with the Talos upgrades).
             - name: talosctl
               image:
-                reference: ghcr.io/siderolabs/talosctl:v1.14.7
+                reference: ghcr.io/siderolabs/talosctl:v1.14.8
                 pullPolicy: IfNotPresent
             - name: talos-secrets
               secret:
