@@ -113,7 +113,7 @@ variable "talos_version" {
   type        = string
   description = "Talos version of new nodes and of the machine-config contract. Running nodes are upgraded in-cluster (tuppr), not by changing this."
   # renovate: datasource=github-releases depName=siderolabs/talos
-  default = "v1.14.7"
+  default = "v1.14.8"
 
   validation {
     condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.talos_version))
@@ -125,7 +125,7 @@ variable "kubernetes_version" {
   type        = string
   description = "Kubernetes version of new clusters (must be supported by talos_version)."
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  default = "1.37.3"
+  default = "1.37.4"
 
   validation {
     condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.kubernetes_version))
