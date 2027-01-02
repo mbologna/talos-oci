@@ -113,7 +113,7 @@ variable "talos_version" {
   type        = string
   description = "Talos version of new nodes and of the machine-config contract. Running nodes are upgraded in-cluster (tuppr), not by changing this."
   # renovate: datasource=github-releases depName=siderolabs/talos
-  default = "v1.14.8"
+  default = "v1.14.9"
 
   validation {
     condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.talos_version))
